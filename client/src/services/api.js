@@ -34,7 +34,8 @@ async function request(path, options = {}) {
     if (res.status === 401 && path !== '/auth/login') {
       clearToken();
     }
-    throw new Error(data.message || 'Une erreur est survenue.');
+    const msg = data.error ? `${data.message} (${data.error})` : (data.message || 'Une erreur est survenue.');
+    throw new Error(msg);
   }
   return data;
 }
