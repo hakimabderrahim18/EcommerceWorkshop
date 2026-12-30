@@ -51,6 +51,24 @@ export default function OrderModal({ product, onClose }) {
         note: note.trim(),
       });
       setConfirmation(res);
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'purchase',
+        ecommerce: {
+          transaction_id: res.orderId,
+          value: res.totalAmount,
+          currency: 'DZD',
+          items: [
+            {
+              item_id: product._id,
+              item_name: product.name,
+              item_category: product.category,
+              price: product.price,
+              quantity,
+            },
+          ],
+        },
+      });
     } catch (err) {
       setError(err.message);
     } finally {
