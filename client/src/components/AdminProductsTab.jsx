@@ -20,6 +20,7 @@ export default function AdminProductsTab() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [imageFile, setImageFile] = useState(null);
+  const [imageUrlInput, setImageUrlInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   async function loadProducts() {
@@ -42,6 +43,7 @@ export default function AdminProductsTab() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setImageFile(null);
+    setImageUrlInput('');
     setShowForm(true);
     setError('');
   }
@@ -57,6 +59,7 @@ export default function AdminProductsTab() {
       active: p.active,
     });
     setImageFile(null);
+    setImageUrlInput(p.imageUrl?.startsWith('http') ? p.imageUrl : '');
     setShowForm(true);
     setError('');
   }
@@ -74,7 +77,11 @@ export default function AdminProductsTab() {
       fd.append('category', form.category);
       fd.append('stock', form.stock);
       fd.append('active', String(form.active));
-      if (imageFile) fd.append('image', imageFile);
+      if (imageFile) {
+        fd.append('image', imageFile);
+      } else if (imageUrlInput.trim()) {
+        fd.append('imageUrl', imageUrlInput.trim());
+      }
 
       if (editingId) {
         await api.updateProduct(editingId, fd);
@@ -183,24 +190,33 @@ export default function AdminProductsTab() {
 
             <div className="form-row-2">
               <div className="field">
-                <label>Image (Cloudinary) {editingId ? '(facultatif)' : '*'}</label>
+                <label>Image depuis votre appareil {editingId ? '(facultatif)' : ''}</label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  required={!editingId}
                 />
               </div>
-              <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 22 }}>
+              <div className="field">
+                <label>Ou lien image direct (URL)</label>
                 <input
-                  id="activeCheck"
-                  type="checkbox"
-                  style={{ width: 'auto' }}
-                  checked={form.active}
-                  onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                  type="url"
+                  placeholder="https://..."
+                  value={imageUrlInput}
+                  onChange={(e) => setImageUrlInput(e.target.value)}
                 />
-                <label htmlFor="activeCheck" style={{ margin: 0 }}>Visible sur la boutique</label>
               </div>
+            </div>
+
+            <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input
+                id="activeCheck"
+                type="checkbox"
+                style={{ width: 'auto' }}
+                checked={form.active}
+                onChange={(e) => setForm({ ...form, active: e.target.checked })}
+              />
+              <label htmlFor="activeCheck" style={{ margin: 0 }}>Visible sur la boutique</label>
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>

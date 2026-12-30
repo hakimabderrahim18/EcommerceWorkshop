@@ -2,9 +2,13 @@ import { Router } from 'express';
 import Product from '../models/Product.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
-import { uploadBufferToCloudinary, deleteFromCloudinary } from '../config/cloudinary.js';
 
 const router = Router();
+
+function fileToDataUrl(file) {
+  const base64 = file.buffer.toString('base64');
+  return `data:${file.mimetype};base64,${base64}`;
+}
 
 // GET /api/products (public : uniquement actifs, avec recherche & catégorie)
 router.get('/', async (req, res) => {
@@ -37,16 +41,22 @@ router.get('/admin', requireAdmin, async (_req, res) => {
   }
 });
 
-// POST /api/products (admin : créer avec upload Cloudinary)
+// POST /api/products (admin : créer directement sans Cloudinary)
 router.post('/', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    const { name, description, price, category, stock, active } = req.body;
+    const { name, description, price, category, stock, active, imageUrl } = req.body;
 
     if (!name || !description || !price || !category) {
       return res.status(400).json({ message: 'Veuillez remplir tous les champs obligatoires.' });
     }
-    if (!req.file) {
-      return res.status(400).json({ message: 'Une image du produit est obligatoire.' });
+
+    let finalImageUrl = imageUrl ? String(imageUrl).trim() : '';
+    if (req.file) {
+      finalImageUrl = fileToDataUrl(req.file);
+    }
+
+    if (!finalImageUrl) {
+      return res.status(400).json({ message: 'Veuillez sélectionner une image ou coller un lien image.' });
     }
 
     const numPrice = Number(price);
@@ -58,16 +68,14 @@ router.post('/', requireAdmin, upload.single('image'), async (req, res) => {
       return res.status(400).json({ message: 'Le stock ne peut pas être négatif.' });
     }
 
-    const uploaded = await uploadBufferToCloudinary(req.file.buffer);
-
     const product = await Product.create({
       name: name.trim(),
       description: description.trim(),
       price: Math.round(numPrice),
       category: category.trim(),
       stock: Math.floor(numStock),
-      imageUrl: uploaded.secure_url,
-      imagePublicId: uploaded.public_id,
+      imageUrl: finalImageUrl,
+      imagePublicId: '',
       active: active !== 'false' && active !== false,
     });
 
@@ -85,7 +93,7 @@ router.put('/:id', requireAdmin, upload.single('image'), async (req, res) => {
       return res.status(404).json({ message: 'Produit introuvable.' });
     }
 
-    const { name, description, price, category, stock, active } = req.body;
+    const { name, description, price, category, stock, active, imageUrl } = req.body;
 
     if (name !== undefined) product.name = name.trim();
     if (description !== undefined) product.description = description.trim();
@@ -112,10 +120,9 @@ router.put('/:id', requireAdmin, upload.single('image'), async (req, res) => {
     }
 
     if (req.file) {
-      const uploaded = await uploadBufferToCloudinary(req.file.buffer);
-      await deleteFromCloudinary(product.imagePublicId);
-      product.imageUrl = uploaded.secure_url;
-      product.imagePublicId = uploaded.public_id;
+      product.imageUrl = fileToDataUrl(req.file);
+    } else if (imageUrl && String(imageUrl).trim()) {
+      product.imageUrl = String(imageUrl).trim();
     }
 
     await product.save();
@@ -125,14 +132,13 @@ router.put('/:id', requireAdmin, upload.single('image'), async (req, res) => {
   }
 });
 
-// DELETE /api/products/:id (admin : supprimer produit + image Cloudinary)
+// DELETE /api/products/:id (admin : supprimer produit)
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {
     const product = await Product.findByIdAndDelete(req.params.id);
     if (!product) {
       return res.status(404).json({ message: 'Produit introuvable.' });
     }
-    await deleteFromCloudinary(product.imagePublicId);
     res.json({ message: 'Produit supprimé.' });
   } catch (err) {
     res.status(500).json({ message: 'Erreur lors de la suppression.', error: err.message });
