@@ -117,7 +117,14 @@ export default function AdminOrdersTab() {
                   <td>
                     {o.productName} <strong>× {o.quantity}</strong>
                   </td>
-                  <td><strong>{o.totalAmount.toLocaleString('fr-FR')} DA</strong></td>
+                  <td>
+                    <strong>{o.totalAmount.toLocaleString('fr-FR')} DA</strong>
+                    {typeof o.deliveryFee === 'number' && (
+                      <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+                        dont {o.deliveryFee.toLocaleString('fr-FR')} DA livr.
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <span
                       style={{

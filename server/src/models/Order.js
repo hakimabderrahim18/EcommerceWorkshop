@@ -8,6 +8,8 @@ const orderSchema = new mongoose.Schema(
     productName: { type: String, required: true },
     unitPrice: { type: Number, required: true, min: 1 },
     quantity: { type: Number, required: true, min: 1, max: 50 },
+    subtotal: { type: Number, required: true, min: 1 },
+    deliveryFee: { type: Number, required: true, min: 0, default: 0 },
     totalAmount: { type: Number, required: true, min: 1 },
 
     customerName: { type: String, required: true, trim: true, maxlength: 100 },

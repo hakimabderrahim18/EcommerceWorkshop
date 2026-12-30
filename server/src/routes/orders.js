@@ -4,6 +4,7 @@ import Product from '../models/Product.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { orderLimiter } from '../middleware/rateLimiters.js';
 import { sendOrderTelegramNotification } from '../services/telegram.js';
+import { getDeliveryFee } from '../data/deliveryFees.js';
 
 const router = Router();
 
@@ -44,14 +45,18 @@ router.post('/', orderLimiter, async (req, res) => {
       });
     }
 
-    // Calcul du total strictement côté serveur
-    const totalAmount = product.price * qty;
+    // Calcul du sous-total, livraison et total strictement côté serveur
+    const subtotal = product.price * qty;
+    const deliveryFee = getDeliveryFee(String(wilaya).trim());
+    const totalAmount = subtotal + deliveryFee;
 
     const order = await Order.create({
       productId: product._id,
       productName: product.name,
       unitPrice: product.price,
       quantity: qty,
+      subtotal,
+      deliveryFee,
       totalAmount,
       customerName: String(customerName).trim(),
       phone: cleanPhone,
@@ -76,6 +81,8 @@ router.post('/', orderLimiter, async (req, res) => {
     res.status(201).json({
       message: 'Votre commande a bien été enregistrée ! Nous vous appellerons très vite pour confirmer.',
       orderId: order._id,
+      subtotal: order.subtotal,
+      deliveryFee: order.deliveryFee,
       totalAmount: order.totalAmount,
       telegramStatus: order.telegramStatus,
     });

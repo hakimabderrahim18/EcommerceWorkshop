@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, CheckCircle2, ShoppingBag } from 'lucide-react';
-import { WILAYAS } from '../data/wilayas.js';
+import { WILAYAS, getDeliveryFee } from '../data/wilayas.js';
 import { api } from '../services/api.js';
 
 const PHONE_REGEX = /^(05|06|07)\d{8}$/;
@@ -17,7 +17,9 @@ export default function OrderModal({ product, onClose }) {
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
 
-  const total = product.price * quantity;
+  const subtotal = product.price * quantity;
+  const deliveryFee = getDeliveryFee(wilaya);
+  const total = subtotal + deliveryFee;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -78,6 +80,10 @@ export default function OrderModal({ product, onClose }) {
               <strong>Commande confirmée !</strong>
             </div>
             <p style={{ margin: '0 0 10px' }}>{confirmation.message}</p>
+            <p style={{ margin: '0 0 6px', fontSize: '0.88rem' }}>
+              Produit : {(confirmation.subtotal ?? confirmation.totalAmount).toLocaleString('fr-FR')} DA •
+              Livraison : {(confirmation.deliveryFee ?? 0).toLocaleString('fr-FR')} DA
+            </p>
             <p style={{ margin: '0 0 14px', fontWeight: 700 }}>
               Total à payer à la réception : {confirmation.totalAmount.toLocaleString('fr-FR')} DA
             </p>
@@ -124,7 +130,9 @@ export default function OrderModal({ product, onClose }) {
                   onChange={(e) => setWilaya(e.target.value)}
                 >
                   {WILAYAS.map((w) => (
-                    <option key={w} value={w}>{w}</option>
+                    <option key={w} value={w}>
+                      {w} ({getDeliveryFee(w)} DA)
+                    </option>
                   ))}
                 </select>
               </div>
@@ -166,11 +174,21 @@ export default function OrderModal({ product, onClose }) {
               />
             </div>
 
-            <div className="total-box">
-              <span>Total ({quantity} × {product.price.toLocaleString('fr-FR')} DA)</span>
-              <span style={{ fontSize: '1.25rem', color: 'var(--accent-dark)' }}>
-                {total.toLocaleString('fr-FR')} DA
-              </span>
+            <div className="total-box" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 500, color: 'var(--ink-muted)' }}>
+                <span>Sous-total ({quantity} × {product.price.toLocaleString('fr-FR')} DA)</span>
+                <span>{subtotal.toLocaleString('fr-FR')} DA</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 500, color: 'var(--ink-muted)' }}>
+                <span>Livraison ({wilaya})</span>
+                <span>{deliveryFee.toLocaleString('fr-FR')} DA</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                <span>Total à payer</span>
+                <span style={{ fontSize: '1.25rem', color: 'var(--accent-dark)' }}>
+                  {total.toLocaleString('fr-FR')} DA
+                </span>
+              </div>
             </div>
 
             <button className="btn btn-primary" type="submit" disabled={submitting}>
